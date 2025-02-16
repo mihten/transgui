@@ -530,6 +530,13 @@
         <IsPartOfProject Value="True"/>
         <UnitName Value="LocalFileManager"/>
       </Unit>
+      <Unit>
+        <Filename Value="connoptionssavedfoldersframe.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="ConnOptionsSavedFoldersFrame"/>
+        <ResourceBaseClass Value="Form"/>
+        <UnitName Value="ConnOptionsSavedFoldersFrame"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
