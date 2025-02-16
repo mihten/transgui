@@ -123,7 +123,7 @@ end;
 
 procedure TOptionsForm.FormCreate(Sender: TObject);
 var
-  tabProxy, tabPaths, tabMisc: TTabSheet;
+  tabProxy, tabPaths, tabMisc, tabSavedFolders: TTabSheet;
 {$ifdef mswindows}
   reg: TRegistry;
   s: string;
@@ -150,8 +150,12 @@ begin
   tabMisc.Parent := Page;
   tabMisc.Caption := ResTranslator.TranslateString('Misc');
 
+  tabSavedFolders := TTabSheet.Create(Self);
+  tabSavedFolders.Parent := Page;
+  tabSavedFolders.Caption := ResTranslator.TranslateString('Saved folders');
+
   connOptions := TConnOptionsFrames.Create(Self, tabTransmission, tabProxy,
-                 tabPaths, tabMisc, Page);
+                 tabPaths, tabMisc, tabSavedFolders, Page);
   connOptions.LoadConnSettings(CurrentConnectionName, Ini);
 
   Page.ActivePageIndex:=0;

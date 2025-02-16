@@ -31,7 +31,8 @@ interface
 
 uses
   Classes, SysUtils, ComCtrls, Dialogs, Utils, ConnOptionsTransmissionFrame,
-  ConnOptionsProxyFrame, ConnOptionsPathsFrame, ConnOptionsMiscFrame;
+  ConnOptionsProxyFrame, ConnOptionsPathsFrame, ConnOptionsMiscFrame,
+  ConnOptionsSavedFoldersFrame;
 
 resourcestring
   sNoHost = 'No host name specified.';
@@ -45,9 +46,11 @@ type
     proxy: TConnOptionsProxyFrame;
     paths: TConnOptionsPathsFrame;
     misc: TConnOptionsMiscFrame;
+    savedFolders: TConnOptionsSavedFoldersFrame;
 
     constructor Create(TheOwner: TComponent; tabTr: TTabSheet;
-      tabPr: TTabSheet; tabPa: TTabSheet; tabMi: TTabSheet; page: TPageControl);
+      tabPr: TTabSheet; tabPa: TTabSheet; tabMi: TTabSheet; tabSf: TTabSheet;
+      page: TPageControl);
 
     function Validate : Boolean;
     procedure LoadConnSettings(const ConnName: string; Ini: TIniFileUtf8);
@@ -60,6 +63,7 @@ type
     tabProxy: TTabSheet;
     tabPaths: TTabSheet;
     tabMisc: TTabSheet;
+    tabSavedFolders: TTabSheet;
     pageControl: TPageControl;
 
     class function ConnNameToSectionName(const ConnName: string; Ini: TIniFileUtf8) : String; static;
@@ -68,22 +72,26 @@ type
 implementation
 
 constructor TConnOptionsFrames.Create(TheOwner: TComponent; tabTr: TTabSheet;
-  tabPr: TTabSheet; tabPa: TTabSheet; tabMi: TTabSheet; page: TPageControl);
+  tabPr: TTabSheet; tabPa: TTabSheet; tabMi: TTabSheet; tabSf: TTabSheet;
+  page: TPageControl);
 begin
   transmission := TConnOptionsTransmissionFrame.Create(TheOwner);
   proxy := TConnOptionsProxyFrame.Create(TheOwner);
   paths := TConnOptionsPathsFrame.Create(TheOwner);
   misc := TConnOptionsMiscFrame.Create(TheOwner);
+  savedFolders := TConnOptionsSavedFoldersFrame.Create(TheOwner);
 
   tabTransmission := tabTr;
   tabProxy := tabPr;
   tabPaths := tabPa;
   tabMisc := tabMi;
+  tabSavedFolders := tabSf;
 
   transmission.Parent := tabTransmission;
   proxy.Parent := tabProxy;
   paths.Parent := tabPaths;
   misc.Parent := tabMisc;
+  savedFolders.Parent := tabSavedFolders;
 end;
 
 function TConnOptionsFrames.Validate : Boolean;
@@ -115,6 +123,7 @@ begin
   proxy.LoadConnSettings(Section, Ini);
   paths.LoadConnSettings(Section, Ini);
   misc.LoadConnSettings(Section, Ini);
+  savedFolders.LoadConnSettings(Section, Ini);
 end;
 
 procedure TConnOptionsFrames.SaveConnSettings(const ConnName: string; Ini: TIniFileUtf8);
@@ -126,6 +135,7 @@ begin
   proxy.SaveConnSettings(Section, Ini);
   paths.SaveConnSettings(Section, Ini);
   misc.SaveConnSettings(Section, Ini);
+  savedFolders.SaveConnSettings(Section, Ini);
 end;
 
 function TConnOptionsFrames.IsConnSettingsChanged(const ConnName: string; Ini: TIniFileUtf8) : Boolean;
@@ -136,7 +146,8 @@ begin
   Result:=transmission.IsConnSettingsChanged(Section, Ini) or
           proxy.IsConnSettingsChanged(Section, Ini) or
           paths.IsConnSettingsChanged(Section,Ini) or
-          misc.IsConnSettingsChanged(Section, Ini);
+          misc.IsConnSettingsChanged(Section, Ini) or
+          savedFolders.IsConnSettingsChanged(Section, Ini);
 end;
 
 class function TConnOptionsFrames.ConnNameToSectionName(const ConnName: string; Ini: TIniFileUtf8) : String;

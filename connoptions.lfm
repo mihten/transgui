@@ -13,10 +13,10 @@ object ConnOptionsForm: TConnOptionsForm
   ClientWidth = 541
   Constraints.MinHeight = 280
   Constraints.MinWidth = 471
+  Position = poMainFormCenter
+  LCLVersion = '4.0.0.2'
   OnCreate = FormCreate
   OnShow = FormShow
-  Position = poMainFormCenter
-  LCLVersion = '3.4.0.0'
   object Page: TPageControl
     Left = 8
     Height = 372
@@ -40,6 +40,9 @@ object ConnOptionsForm: TConnOptionsForm
     end
     object tabMisc: TTabSheet
       Caption = 'Misc'
+    end
+    object tabSavedFolders: TTabSheet
+      Caption = 'Saved folders'
     end
   end
   object Buttons: TButtonPanel

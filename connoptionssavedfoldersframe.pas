@@ -29,17 +29,43 @@ unit ConnOptionsSavedFoldersFrame;
 interface
 
 uses
-  Classes, SysUtils, LResources, Forms, Controls, Graphics, Dialogs;
+  Classes, SysUtils, LResources, Forms, Controls, Graphics, Dialogs, StdCtrls,
+  Spin, Utils;
 
 type
+
+  { TConnOptionsSavedFoldersFrame }
+
   TConnOptionsSavedFoldersFrame = class(TForm)
+    Label1: TLabel;
+    Label2: TLabel;
+    maxDaysSpinEdit: TSpinEdit;
   private
 
   public
+    procedure LoadConnSettings(const Section: string; Ini: TIniFileUtf8);
+    procedure SaveConnSettings(const Section: string; Ini: TIniFileUtf8);
+    function IsConnSettingsChanged(const Section: string; Ini: TIniFileUtf8) : Boolean;
 
   end;
 
 implementation
+
+procedure TConnOptionsSavedFoldersFrame.LoadConnSettings(const Section: string; Ini: TIniFileUtf8);
+begin
+  raise Exception.Create('not implemented');
+end;
+
+procedure TConnOptionsSavedFoldersFrame.SaveConnSettings(const Section: string; Ini: TIniFileUtf8);
+begin
+  raise Exception.Create('not implemented');
+end;
+
+function TConnOptionsSavedFoldersFrame.IsConnSettingsChanged(const Section: string; Ini: TIniFileUtf8) : Boolean;
+begin
+  raise Exception.Create('not implemented');
+  Result := False;
+end;
 
 initialization
   {$I connoptionssavedfoldersframe.lrs}

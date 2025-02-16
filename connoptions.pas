@@ -54,6 +54,7 @@ type
     btRename: TButton;
     Buttons: TButtonPanel;
     cbConnection: TComboBox;
+    tabSavedFolders: TTabSheet;
     txConName: TLabel;
     panTop: TPanel;
     tabProxy: TTabSheet;
@@ -212,7 +213,7 @@ var
   s: string;
 begin
   optionsFrames := TConnOptionsFrames.Create(Self, tabConnection,
-                   tabProxy, tabPaths, tabMisc, Page);
+                   tabProxy, tabPaths, tabMisc, tabSavedFolders, Page);
   optionsFrames.transmission.edHost.OnChange:=@transmissionHostChange;
 
   bidiMode := GetBiDi();
