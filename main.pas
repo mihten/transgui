@@ -53,7 +53,7 @@ uses
   {$IFDEF UNIX}{$IFDEF UseCThreads}
   cthreads,
   {$ENDIF}{$ENDIF}
-  fileinfo, winpeimagereader, elfreader, machoreader, LocalFileManager;
+  fileinfo, winpeimagereader, elfreader, machoreader, LocalFileManager, FolderData;
 
 resourcestring
   sAll = 'All torrents';
@@ -156,16 +156,6 @@ resourcestring
   sSeparateTiersByEmptyLine = 'Separate tiers by an empty line:';
 
 type
-
-  // for torrent folder
-  FolderData = class
-  public
-    Hit: integer;
-    Ext: string;
-    Txt: string;
-    Lst: TDate;
-  end;
-
 
   { TProgressImage }
 
@@ -2660,7 +2650,7 @@ var
   fs: TFileStreamUTF8;
   s, ss, OldDownloadDir, IniSec, OldName: string;
   ok: boolean;
-  pFD:FolderData;
+  pFD:TFolderData;
 begin
   Result:=False;
   if not RpcObj.Connected and not RpcObj.Connecting then
@@ -2718,11 +2708,11 @@ begin
           s:=CorrectPath (UTF8Encode(args.Strings['download-dir']) );
           try
             if cbDestFolder.Items.IndexOf(s) < 0 then begin
-              pFD    := FolderData.create;
-              pFD.Hit:= 1;
-              pFD.Ext:= '';
-              pFD.Txt:= s;
-              pFD.Lst:= SysUtils.Date;
+              pFD    := TFolderData.create;
+              pFD.NumUsed:= 1;
+              pFD.AddPattern:= '';
+              pFD.Path:= s;
+              pFD.LastUsed:= SysUtils.Date;
               cbDestFolder.Items.Add(s);
               i := cbDestFolder.Items.IndexOf(s);
               cbDestFolder.Items.Objects[i]:= pFD;
@@ -7068,7 +7058,7 @@ var
   i, j, n,xx, m: integer;
   s, IniSec: string;
   lastDt:string;
-  pFD : FolderData;
+  pFD : TFolderData;
 
   dd, mm, yy : string;
   nd, nm, ny : integer;
@@ -7092,14 +7082,14 @@ begin
 
       if n=0 then begin
         m      := CB.Items.Add(s);
-        pFD    := FolderData.create;
-        pFD.Hit:= Ini.ReadInteger (IniSec, Format('FolHit%d', [i]), 1);
-        pFD.Ext:= Ini.ReadString  (IniSec, Format('FolExt%d', [i]),'');
+        pFD    := TFolderData.create;
+        pFD.NumUsed:= Ini.ReadInteger (IniSec, Format('FolHit%d', [i]), 1);
+        pFD.AddPattern:= Ini.ReadString  (IniSec, Format('FolExt%d', [i]),'');
         lastDt := Ini.ReadString  (IniSec, Format('LastDt%d', [i]),'');
-        pFD.Txt:= s; // for debug
+        pFD.Path:= s; // for debug
 
         try
-      pFD.Lst := EncodeDate(2000,1,1); // last time folder
+      pFD.LastUsed := EncodeDate(2000,1,1); // last time folder
 
           if (lastDt <> '') then begin
             dd := Copy (lastDt, 1, 2);
@@ -7111,11 +7101,11 @@ begin
             if (nd < 1) or (nd > 31)   then nd := 1;
             if (nm < 1) or (nm > 12)   then nm := 1;
             if (ny < 1) or (ny > 2222) then ny := 2000;
-            pFD.Lst := EncodeDate(ny,nm,nd);
+            pFD.LastUsed := EncodeDate(ny,nm,nd);
           end
         except
           MessageDlg('Error: LS-007. Please contact the developer', mtError, [mbOK], 0);
-            pFD.Lst := EncodeDate(2000,1,1); // last time folder
+            pFD.LastUsed := EncodeDate(2000,1,1); // last time folder
         end;
 
         CB.Items.Objects[m] := pFD;
@@ -7142,7 +7132,7 @@ var
   IniSec: string;
   tmp,selfolder : string;
   strdate : string;
-  pFD : FolderData;
+  pFD : TFolderData;
 begin
   IniSec   := 'AddTorrent.' + FCurConn;
   selfolder:= CorrectPath(CB.Text);
@@ -7155,20 +7145,20 @@ begin
           CB.Items.Add  (selfolder);
           i := CB.Items.IndexOf(selfolder);
           if i >= 0 then begin
-            pFD    := FolderData.create;
+            pFD    := TFolderData.create;
             if pFD <> nil then begin
-              pFD.Hit:= 1;
-              pFD.Ext:= '';
-              pFD.Txt:= selfolder;
-              pFD.Lst:= IncDay(Today, 7); // +7 days
+              pFD.NumUsed:= 1;
+              pFD.AddPattern:= '';
+              pFD.Path:= selfolder;
+              pFD.LastUsed:= IncDay(Today, 7); // +7 days
               CB.Items.Objects[i]:= pFD;
             end;
           end;
       end else begin
-          pFD    := CB.Items.Objects[i] as FolderData;
+          pFD    := CB.Items.Objects[i] as TFolderData;
           if pFD <> nil then begin
-            pFD.Hit:= pFD.Hit + 1;
-            pFD.Lst:= Today;
+            pFD.NumUsed:= pFD.NumUsed + 1;
+            pFD.LastUsed:= Today;
             CB.Items.Objects[i]:= pFD;
           end;
           DeleteDirs (CB, 0);
@@ -7182,14 +7172,14 @@ begin
     Ini.WriteInteger(IniSec, 'FolderCount', CB.Items.Count);
     for i:=0 to CB.Items.Count - 1 do begin
       tmp := CorrectPath(CB.Items[i]);
-      pFD := CB.Items.Objects[i] as FolderData;
+      pFD := CB.Items.Objects[i] as TFolderData;
       if pFD = nil then continue;
 
       Ini.WriteString (IniSec, Format('Folder%d', [i]), tmp);
-      Ini.WriteInteger(IniSec, Format('FolHit%d', [i]), pFD.Hit);
-      Ini.WriteString (IniSec, Format('FolExt%d', [i]), pFD.Ext);
+      Ini.WriteInteger(IniSec, Format('FolHit%d', [i]), pFD.NumUsed);
+      Ini.WriteString (IniSec, Format('FolExt%d', [i]), pFD.AddPattern);
 
-      DateTimeToString(strdate, 'dd.mm.yyyy', pFD.Lst);
+      DateTimeToString(strdate, 'dd.mm.yyyy', pFD.LastUsed);
       Ini.WriteString (IniSec, Format('LastDt%d', [i]), strdate);
     end;
 
@@ -7209,7 +7199,7 @@ end;
 procedure TMainForm.DeleteDirs(CB: TComboBox; maxdel : Integer);
 var
   i,min,max,indx, fldr: integer;
-  pFD : FolderData;
+  pFD : TFolderData;
 begin
     max:=Ini.ReadInteger('Interface', 'MaxFoldersHistory',  50);
     Ini.WriteInteger    ('Interface', 'MaxFoldersHistory', max);
@@ -7219,14 +7209,14 @@ begin
       min := 9999999;
       indx:=-1;
       for i:=0 to CB.Items.Count - 1 do begin
-        pFD := CB.Items.Objects[i] as FolderData;
+        pFD := CB.Items.Objects[i] as TFolderData;
         if pFD = nil then continue;
 
-        fldr := DaysBetween(Today,pFD.Lst);
-        if Today > pFD.Lst then
+        fldr := DaysBetween(Today,pFD.LastUsed);
+        if Today > pFD.LastUsed then
           fldr := 0- fldr;
 
-        fldr := fldr + pFD.Hit;
+        fldr := fldr + pFD.NumUsed;
         if fldr < min then begin
           min := fldr;
           indx:= i;

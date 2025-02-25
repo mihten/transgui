@@ -39,7 +39,7 @@ interface
 uses
   Classes, SysUtils, FileUtil, LResources, Forms, Controls, Graphics, Dialogs,
   StdCtrls, Spin, VarGrid, Grids, ButtonPanel, ExtCtrls, Buttons,
-  varlist, fpjson, StrUtils, DateUtils, LazUTF8;
+  varlist, fpjson, StrUtils, DateUtils, LazUTF8, FolderData;
 
 resourcestring
   SSize = 'Size';
@@ -880,7 +880,7 @@ end;
 procedure TAddTorrentForm.DeleteDirs(maxdel : Integer);
 var
   i,min,max,indx, fldr: integer;
-  pFD : FolderData;
+  pFD : TFolderData;
 begin
     max:=Ini.ReadInteger('Interface', 'MaxFoldersHistory',  50);
     Ini.WriteInteger    ('Interface', 'MaxFoldersHistory', max); // PETROV
@@ -890,13 +890,13 @@ begin
         min := 9999999;
         indx:=-1;
         for i:=0 to cbDestFolder.Items.Count - 1 do begin
-          pFD := cbDestFolder.Items.Objects[i] as FolderData;
+          pFD := cbDestFolder.Items.Objects[i] as TFolderData;
 
-          fldr := DaysBetween(SysUtils.Date,pFD.Lst);
-          if SysUtils.Date > pFD.Lst then
+          fldr := DaysBetween(SysUtils.Date,pFD.LastUsed);
+          if SysUtils.Date > pFD.LastUsed then
             fldr := 0- fldr;
 
-          fldr := fldr + pFD.Hit;
+          fldr := fldr + pFD.NumUsed;
           if fldr < min then begin
             min := fldr;
             indx:= i;
@@ -915,7 +915,7 @@ procedure TAddTorrentForm.OKButtonClick(Sender: TObject);
 var
   s,e : string;
   i : integer;
-  pFD : FolderData;
+  pFD : TFolderData;
 begin
 
   s := CorrectPath(cbDestFolder.Text);
@@ -928,18 +928,18 @@ begin
       cbDestFolder.Items.Add (s);
       i:=cbDestFolder.Items.IndexOf(s);
       cbDestFolder.ItemIndex:= i; // Re-set item index in case DeleteDirs actually deleted a dir and removed the text from the combobox
-      pFD    := FolderData.create;
-      pFD.Hit:= 1;
-      pFD.Ext:= e;
-      pFD.Txt:= s;
-      pFD.Lst:= SysUtils.Date;
+      pFD    := TFolderData.create;
+      pFD.NumUsed:= 1;
+      pFD.AddPattern:= e;
+      pFD.Path:= s;
+      pFD.LastUsed:= SysUtils.Date;
       cbDestFolder.Items.Objects[i]:= pFD;
     end else begin
-      pFD    := cbDestFolder.Items.Objects[i] as FolderData;
-      pFD.Hit:= pFD.Hit + 1;
-      pFD.Ext:= e;
-      pFD.Txt:= s;
-      pFD.Lst:= SysUtils.Date;
+      pFD    := cbDestFolder.Items.Objects[i] as TFolderData;
+      pFD.NumUsed:= pFD.NumUsed + 1;
+      pFD.AddPattern:= e;
+      pFD.Path:= s;
+      pFD.LastUsed:= SysUtils.Date;
       cbDestFolder.Items.Objects[i]:= pFD;
       if cbDestFolder.ItemIndex < 0 then begin // as above, if DeleteDirs ended up deleting stuff...
         cbDestFolder.ItemIndex:= i;
@@ -1011,15 +1011,15 @@ procedure TAddTorrentForm.cbDestFolderChange(Sender: TObject);
 var
   s : string;
   i : integer;
-  pFD : FolderData;
+  pFD : TFolderData;
 begin
   s := cbDestFolder.Text;
   i := cbDestFolder.Items.IndexOf(s);
   if i < 0 then begin
     edExtension.Text := '';
   end else begin
-    pFD             := cbDestFolder.Items.Objects[i] as FolderData;
-    edExtension.Text:= pFD.Ext;
+    pFD             := cbDestFolder.Items.Objects[i] as TFolderData;
+    edExtension.Text:= pFD.AddPattern;
   end;
   DiskSpaceTimer.Enabled:=True;
 end;
@@ -1190,7 +1190,7 @@ var
   i,j, jMax, torrMax : integer;
   s, filename : string;
   filesize, dTotal,dTotalMax : double;
-  pFD : FolderData;
+  pFD : TFolderData;
   e : array [0..50] of string;
   n : integer;
 begin
@@ -1199,8 +1199,8 @@ begin
 
     try
       for j:=0 to cbDestFolder.Items.Count-1 do begin
-        pFD  := cbDestFolder.Items.Objects[j] as FolderData;
-        s    := Trim(pFD.Ext);
+        pFD  := cbDestFolder.Items.Objects[j] as TFolderData;
+        s    := Trim(pFD.AddPattern);
         if s = '' then continue;
 
         n      := GetTempate (AnsiLowerCase(s), e);
@@ -1228,9 +1228,9 @@ begin
 
     try
       if jMax <> -1 then begin
-        pFD  := cbDestFolder.Items.Objects[jMax] as FolderData;
+        pFD  := cbDestFolder.Items.Objects[jMax] as TFolderData;
         cbDestFolder.ItemIndex := jMax;
-        cbDestFolder.Text := pFD.Txt;
+        cbDestFolder.Text := pFD.Path;
         cbDestFolderChange(nil);
       end else begin
         cbDestFolderChange(nil);
