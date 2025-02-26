@@ -37,19 +37,87 @@ unit FolderData;
 interface
 
 uses
-  Classes, SysUtils;
+  Classes, SysUtils, Generics.Collections, Utils;
 
-  { stores information about a single destination folder for torrents }
+  { stores information about a single destination folder used for torrents }
 type
   TFolderData = class
   public
+    class function FromIni(Ini: TIniFileUtf8; section: String; Index: Integer): TFolderData; static;
+
+  public
     Path: string; // the actual path
     NumUsed: integer; // how many times this folder has been used
-    AddPattern: string; // pattern used in "Add Torrent"
+    AddPattern: string; // pattern used to match the torrent being added to a destination folder
     LastUsed: TDate; // last used on
   end;
 
+type TFolderDataList = specialize TObjectList<TFolderData>;
+
+type TConnectionFolderData = class
+  public
+    constructor Create(Ini: TIniFileUtf8; ConnectionName: String);
+  private
+    folderData: TFolderDataList;
+    lastMoveDir: string;
+    lastDownloadDir: string;
+  end;
+
 implementation
+
+class function TFolderData.FromIni(Ini: TIniFileUtf8; section: String; Index: Integer): TFolderData;
+var
+  s, lastDt: String;
+  fd: TFolderData;
+  day, month, year : integer;
+begin
+  s := Ini.ReadString(section, Format('Folder%d', [Index]), '');
+  if s = '' then begin
+    Result := nil;
+    Exit;
+  end;
+
+  fd    := TFolderData.create;
+  fd.Path := CorrectPath(s);
+  fd.NumUsed:= Ini.ReadInteger (section, Format('FolHit%d', [Index]), 1);
+  fd.AddPattern:= Ini.ReadString  (section, Format('FolExt%d', [Index]),'');
+  fd.LastUsed := EncodeDate(2000,1,1);
+  lastDt := Ini.ReadString  (section, Format('LastDt%d', [Index]),'');
+
+  try
+    if (lastDt <> '') then begin
+      day := StrToInt(Copy (lastDt, 1, 2));
+      month := StrToInt(Copy (lastDt, 4, 2));
+      year := StrToInt(Copy (lastDt, 7, 4));
+
+      if (day < 1) or (day > 31)   then day := 1;
+      if (month < 1) or (month > 12)   then month := 1;
+      if (year < 1) or (year > 2222) then year := 2000;
+      fd.LastUsed := EncodeDate(year,month,day);
+    end
+  except
+    raise Exception.Create('Error: LS-007. Please contact the developer');
+  end;
+  Result := fd;
+end;
+
+constructor TConnectionFolderData.Create(Ini: TIniFileUtf8; ConnectionName: String);
+var
+  iniSec: String;
+  i, numFolders: integer;
+  fd: TFolderData;
+begin
+  folderData  := TFolderDataList.Create;
+  iniSec      := 'AddTorrent.' + ConnectionName;
+  lastMoveDir     := CorrectPath(Ini.ReadString(iniSec, 'LastMoveDir', ''));
+  lastDownloadDir := CorrectPath(Ini.ReadString(iniSec, 'LastDownloadDir', ''));
+
+  numFolders := Ini.ReadInteger(iniSec, 'FolderCount', 0);
+  for i:=0 to numFolders - 1 do begin
+    fd := TFolderData.FromIni(Ini, iniSec, i);
+    if fd = nil then Continue else folderData.Add(fd);
+  end;
+end;
 
 end.
 

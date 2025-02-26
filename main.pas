@@ -2677,7 +2677,7 @@ begin
           torrent:='-'
         else begin
           try
-            fs:=TFileStreamUTF8.Create(FileName, fmOpenRead or fmShareDenyNone); // why isnt in try
+            fs:=TFileStreamUTF8.Create(FileName, fmOpenRead or fmShareDenyNone);
           except
             AppNormal;    // if the clipboard garbage and file cant be created. just go out.
             HideWaitMsg;
@@ -7060,56 +7060,17 @@ var
   pFD : TFolderData;
 
   dd, mm, yy : string;
-  nd, nm, ny : integer;
+
 begin
   CB.Items.Clear;
-
-  IniSec   := 'AddTorrent.' + FCurConn;
-  j        := Ini.ReadInteger(IniSec, 'FolderCount', 0);
-
-  for i:=0 to j - 1 do begin
-    s:=Ini.ReadString(IniSec, Format('Folder%d', [i]), '');
-    if s <> '' then begin
-      s := CorrectPath (s);
-
-      n := 0;
-      for xx:=0 to CB.Items.Count - 1 do begin
-        if CB.Items[xx]=s then begin
-          n := 1;
-        end;
-      end;
-
-      if n=0 then begin
-        m      := CB.Items.Add(s);
-        pFD    := TFolderData.create;
-        pFD.NumUsed:= Ini.ReadInteger (IniSec, Format('FolHit%d', [i]), 1);
-        pFD.AddPattern:= Ini.ReadString  (IniSec, Format('FolExt%d', [i]),'');
-        lastDt := Ini.ReadString  (IniSec, Format('LastDt%d', [i]),'');
-
-        try
-      pFD.LastUsed := EncodeDate(2000,1,1); // last time folder
-
-          if (lastDt <> '') then begin
-            dd := Copy (lastDt, 1, 2);
-            mm := Copy (lastDt, 4, 2);
-            yy := Copy (lastDt, 7, 4);
-            nd := StrToInt(dd);
-            nm := StrToInt(mm);
-            ny := StrToInt(yy);
-            if (nd < 1) or (nd > 31)   then nd := 1;
-            if (nm < 1) or (nm > 12)   then nm := 1;
-            if (ny < 1) or (ny > 2222) then ny := 2000;
-            pFD.LastUsed := EncodeDate(ny,nm,nd);
-          end
-        except
-          MessageDlg('Error: LS-007. Please contact the developer', mtError, [mbOK], 0);
-            pFD.LastUsed := EncodeDate(2000,1,1); // last time folder
-        end;
-
-        CB.Items.Objects[m] := pFD;
-      end;
+  { check for duplicates in combobox
+  for xx:=0 to CB.Items.Count - 1 do begin
+    if CB.Items[xx]=s then begin
+      n := 1;
     end;
   end;
+  }
+  { assign TFolderData instances to corresponding CB.Items.Objects }
 
   s:=CorrectPath (Ini.ReadString(IniSec, CurFolderParam, ''));
   if s <> '' then begin
