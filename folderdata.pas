@@ -39,14 +39,15 @@ interface
 uses
   Classes, SysUtils;
 
-{ stores information about a single destination folder for torrents }
-type TFolderData = class
-public
-  NumUsed: integer; // how many times this folder has been used
-  AddPattern: string; // pattern used in "Add Torrent"
-  Path: string; // the actual path
-  LastUsed: TDate; // last used on
-end;
+  { stores information about a single destination folder for torrents }
+type
+  TFolderData = class
+  public
+    Path: string; // the actual path
+    NumUsed: integer; // how many times this folder has been used
+    AddPattern: string; // pattern used in "Add Torrent"
+    LastUsed: TDate; // last used on
+  end;
 
 implementation
 

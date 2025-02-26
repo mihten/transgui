@@ -2711,7 +2711,6 @@ begin
               pFD    := TFolderData.create;
               pFD.NumUsed:= 1;
               pFD.AddPattern:= '';
-              pFD.Path:= s;
               pFD.LastUsed:= SysUtils.Date;
               cbDestFolder.Items.Add(s);
               i := cbDestFolder.Items.IndexOf(s);
@@ -7086,7 +7085,6 @@ begin
         pFD.NumUsed:= Ini.ReadInteger (IniSec, Format('FolHit%d', [i]), 1);
         pFD.AddPattern:= Ini.ReadString  (IniSec, Format('FolExt%d', [i]),'');
         lastDt := Ini.ReadString  (IniSec, Format('LastDt%d', [i]),'');
-        pFD.Path:= s; // for debug
 
         try
       pFD.LastUsed := EncodeDate(2000,1,1); // last time folder
@@ -7149,7 +7147,6 @@ begin
             if pFD <> nil then begin
               pFD.NumUsed:= 1;
               pFD.AddPattern:= '';
-              pFD.Path:= selfolder;
               pFD.LastUsed:= IncDay(Today, 7); // +7 days
               CB.Items.Objects[i]:= pFD;
             end;

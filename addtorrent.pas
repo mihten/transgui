@@ -931,14 +931,12 @@ begin
       pFD    := TFolderData.create;
       pFD.NumUsed:= 1;
       pFD.AddPattern:= e;
-      pFD.Path:= s;
       pFD.LastUsed:= SysUtils.Date;
       cbDestFolder.Items.Objects[i]:= pFD;
     end else begin
       pFD    := cbDestFolder.Items.Objects[i] as TFolderData;
       pFD.NumUsed:= pFD.NumUsed + 1;
       pFD.AddPattern:= e;
-      pFD.Path:= s;
       pFD.LastUsed:= SysUtils.Date;
       cbDestFolder.Items.Objects[i]:= pFD;
       if cbDestFolder.ItemIndex < 0 then begin // as above, if DeleteDirs ended up deleting stuff...
