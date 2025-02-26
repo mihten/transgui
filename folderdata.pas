@@ -43,8 +43,10 @@ uses
 type
   TFolderData = class
   public
-    class function FromIni(Ini: TIniFileUtf8; section: String; Index: Integer): TFolderData; static;
-
+    class function FromIni(Ini: TIniFileUtf8; section: string;
+      Index: integer): TFolderData; static;
+    procedure ToIni(Ini: TIniFileUtf8; section: string;
+      Index: integer);
   public
     Path: string; // the actual path
     NumUsed: integer; // how many times this folder has been used
@@ -52,12 +54,16 @@ type
     LastUsed: TDate; // last used on
   end;
 
-type TFolderDataList = specialize TObjectList<TFolderData>;
+type
+  TFolderDataList = specialize TObjectList<TFolderData>;
 
-type TConnectionFolderData = class
+type
+  TConnectionFolderData = class
   public
-    constructor Create(Ini: TIniFileUtf8; ConnectionName: String);
+    constructor Create(Ini: TIniFileUtf8; ConnectionName: string);
+    procedure ToIni(Ini: TIniFileUtf8);
   private
+    iniSec: string;
     folderData: TFolderDataList;
     lastMoveDir: string;
     lastDownloadDir: string;
@@ -65,35 +71,35 @@ type TConnectionFolderData = class
 
 implementation
 
-class function TFolderData.FromIni(Ini: TIniFileUtf8; section: String; Index: Integer): TFolderData;
+class function TFolderData.FromIni(Ini: TIniFileUtf8; section: string;
+  Index: integer): TFolderData;
 var
-  s, lastDt: String;
+  s, lastDt: string;
   fd: TFolderData;
-  day, month, year : integer;
+  day, month, year: integer;
 begin
+  Result := nil;
   s := Ini.ReadString(section, Format('Folder%d', [Index]), '');
-  if s = '' then begin
-    Result := nil;
-    Exit;
-  end;
+  if s = '' then Exit;
 
-  fd    := TFolderData.create;
+  fd := TFolderData.Create;
   fd.Path := CorrectPath(s);
-  fd.NumUsed:= Ini.ReadInteger (section, Format('FolHit%d', [Index]), 1);
-  fd.AddPattern:= Ini.ReadString  (section, Format('FolExt%d', [Index]),'');
-  fd.LastUsed := EncodeDate(2000,1,1);
-  lastDt := Ini.ReadString  (section, Format('LastDt%d', [Index]),'');
+  fd.NumUsed := Ini.ReadInteger(section, Format('FolHit%d', [Index]), 1);
+  fd.AddPattern := Ini.ReadString(section, Format('FolExt%d', [Index]), '');
+  fd.LastUsed := EncodeDate(2000, 1, 1);
+  lastDt := Ini.ReadString(section, Format('LastDt%d', [Index]), '');
 
   try
-    if (lastDt <> '') then begin
-      day := StrToInt(Copy (lastDt, 1, 2));
-      month := StrToInt(Copy (lastDt, 4, 2));
-      year := StrToInt(Copy (lastDt, 7, 4));
+    if (lastDt <> '') then
+    begin
+      day := StrToInt(Copy(lastDt, 1, 2));
+      month := StrToInt(Copy(lastDt, 4, 2));
+      year := StrToInt(Copy(lastDt, 7, 4));
 
-      if (day < 1) or (day > 31)   then day := 1;
-      if (month < 1) or (month > 12)   then month := 1;
+      if (day < 1) or (day > 31) then day := 1;
+      if (month < 1) or (month > 12) then month := 1;
       if (year < 1) or (year > 2222) then year := 2000;
-      fd.LastUsed := EncodeDate(year,month,day);
+      fd.LastUsed := EncodeDate(year, month, day);
     end
   except
     raise Exception.Create('Error: LS-007. Please contact the developer');
@@ -101,22 +107,58 @@ begin
   Result := fd;
 end;
 
-constructor TConnectionFolderData.Create(Ini: TIniFileUtf8; ConnectionName: String);
+procedure TFolderData.ToIni(Ini: TIniFileUtf8; section: string;
+  Index: integer);
 var
-  iniSec: String;
+  strdate: string;
+begin
+  try
+    { switch Path to CorrectPath(Path) if it turns out all writes do this }
+    Ini.WriteString (section, Format('Folder%d', [Index]), Path);
+    Ini.WriteInteger(section, Format('FolHit%d', [Index]), NumUsed);
+    Ini.WriteString (section, Format('FolExt%d', [Index]), AddPattern);
+
+    DateTimeToString(strdate, 'dd.mm.yyyy', LastUsed);
+    Ini.WriteString (section, Format('LastDt%d', [Index]), strdate);
+  except
+    raise Exception.Create('Error: LS-009. Please contact the developer');
+  end;
+end;
+
+constructor TConnectionFolderData.Create(Ini: TIniFileUtf8; ConnectionName: string);
+var
   i, numFolders: integer;
   fd: TFolderData;
 begin
-  folderData  := TFolderDataList.Create;
-  iniSec      := 'AddTorrent.' + ConnectionName;
-  lastMoveDir     := CorrectPath(Ini.ReadString(iniSec, 'LastMoveDir', ''));
+  iniSec := 'AddTorrent.' + ConnectionName;
+  folderData := TFolderDataList.Create;
+  lastMoveDir := CorrectPath(Ini.ReadString(iniSec, 'LastMoveDir', ''));
   lastDownloadDir := CorrectPath(Ini.ReadString(iniSec, 'LastDownloadDir', ''));
 
   numFolders := Ini.ReadInteger(iniSec, 'FolderCount', 0);
-  for i:=0 to numFolders - 1 do begin
+  for i := 0 to numFolders - 1 do
+  begin
     fd := TFolderData.FromIni(Ini, iniSec, i);
-    if fd = nil then Continue else folderData.Add(fd);
+    if fd = nil then Continue
+    else
+      folderData.Add(fd);
   end;
+end;
+
+procedure TConnectionFolderData.ToIni(Ini: TIniFileUtf8);
+var
+  index: integer;
+  fd: TFolderData;
+begin
+  Ini.WriteInteger(iniSec, 'FolderCount', folderData.Count);
+  index := 0;
+  for fd in folderData do begin
+    fd.ToIni(Ini, iniSec, index);
+    index := index + 1;
+  end;
+  Ini.WriteString(iniSec, 'LastMoveDir', lastMoveDir);
+  Ini.WriteString(iniSec, 'LastDownloadDir', lastDownloadDir);
+  Ini.UpdateFile;
 end;
 
 end.

@@ -7126,32 +7126,7 @@ begin
 //    MessageDlg('Error: LS-008. Please contact the developer', mtError, [mbOK], 0);
   end;
 
-  try
-    Ini.WriteInteger(IniSec, 'FolderCount', CB.Items.Count);
-    for i:=0 to CB.Items.Count - 1 do begin
-      tmp := CorrectPath(CB.Items[i]);
-      pFD := CB.Items.Objects[i] as TFolderData;
-      if pFD = nil then continue;
-
-      Ini.WriteString (IniSec, Format('Folder%d', [i]), tmp);
-      Ini.WriteInteger(IniSec, Format('FolHit%d', [i]), pFD.NumUsed);
-      Ini.WriteString (IniSec, Format('FolExt%d', [i]), pFD.AddPattern);
-
-      DateTimeToString(strdate, 'dd.mm.yyyy', pFD.LastUsed);
-      Ini.WriteString (IniSec, Format('LastDt%d', [i]), strdate);
-    end;
-
-    // clear string
-    Ini.WriteString (IniSec, Format('Folder%d', [i+1]), '' );
-    Ini.WriteInteger(IniSec, Format('FolHit%d', [i+1]), -1 );
-    Ini.WriteString (IniSec, Format('FolExt%d', [i+1]), '' );
-    Ini.WriteString (IniSec, Format('LastDt%d', [i+1]), '' );
-  except
-    MessageDlg('Error: LS-009. Please contact the developer', mtError, [mbOK], 0);
-  end;
-
-  Ini.WriteString(IniSec, CurFolderParam, selfolder); // autosorting, valid from text
-  Ini.UpdateFile;
+  { ConnectionFolderData.ToIni() }
 end;
 
 procedure TMainForm.DeleteDirs(CB: TComboBox; maxdel : Integer);
