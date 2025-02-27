@@ -1,6 +1,7 @@
 {*************************************************************************************
   This file is part of Transmission Remote GUI.
   Copyright (c) 2008-2019 by Yury Sidorov and Transmission Remote GUI working group.
+  Copyright (c) 2025 by Daniel Kamil Kozar
 
   Transmission Remote GUI is free software; you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
@@ -91,12 +92,14 @@ type
     DiskSpaceTimer: TTimer;
     FDiskSpaceCaption: string;
     FTree: TFilesTree;
+    FolderData: TConnectionFolderData;
     procedure TreeStateChanged(Sender: TObject);
     procedure UpdateSize;
   public
     OrigCaption: string;
     Extension : string;
     property FilesTree: TFilesTree read FTree;
+    constructor Create(TheOwner: TComponent; ConnFolderData: TConnectionFolderData); reintroduce;
   end;
 
   TFolderInfo = record
@@ -1236,6 +1239,12 @@ begin
     except
       MessageDlg('Error: LS-004. Please contact the developer', mtError, [mbOK], 0);
     end;
+end;
+
+constructor TAddTorrentForm.Create(TheOwner: TComponent; ConnFolderData: TConnectionFolderData);
+begin
+  FolderData := ConnFolderData;
+  inherited Create(TheOwner);
 end;
 
 procedure TAddTorrentForm.FormCreate(Sender: TObject);

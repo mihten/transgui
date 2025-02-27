@@ -1879,7 +1879,7 @@ procedure TMainForm.FormDestroy(Sender: TObject);
     // Create all application forms to properly update language files
     TAboutForm.Create(Self).Free;
     TAddLinkForm.Create(Self).Free;
-    TAddTorrentForm.Create(Self).Free;
+    TAddTorrentForm.Create(Self, nil).Free;
     TAddTrackerForm.Create(Self).Free;
     TColSetupForm.Create(Self).Free;
     TConnOptionsForm.Create(Self).Free;
@@ -2663,7 +2663,7 @@ begin
     AppBusy;
     try
       IsAppHidden:=not Self.Visible or (Self.WindowState = wsMinimized);
-      with TAddTorrentForm.Create(Self) do
+      with TAddTorrentForm.Create(Self, nil) do
       try
         if IsAppHidden then begin
           ShowWaitMsg(Caption);
