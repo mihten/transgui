@@ -37,7 +37,7 @@ unit FolderData;
 interface
 
 uses
-  Classes, SysUtils, Generics.Collections, Utils;
+  Classes, SysUtils, Generics.Collections, Utils, Math, Generics.Defaults, DateUtils;
 
   { stores information about a single destination folder used for torrents }
 type
@@ -51,7 +51,7 @@ type
     Path: string; // the actual path
     NumUsed: integer; // how many times this folder has been used
     AddPattern: string; // pattern used to match the torrent being added to a destination folder
-    LastUsed: TDate; // last used on
+    LastUsed: TDateTime; // last used on
   end;
 
 type
@@ -125,24 +125,37 @@ begin
   end;
 end;
 
+function FolderDataLastUsedCompare(const Left, Right: TFolderData): Integer;
+begin
+  Result := CompareDate(Left.LastUsed, Right.LastUsed);
+end;
+
 constructor TConnectionFolderData.Create(Ini: TIniFileUtf8; ConnectionName: string);
+type
+  TFolderDataLastUsedComparer = specialize TComparer<TFolderData>;
 var
   i, numFolders: integer;
   fd: TFolderData;
+  comparer: specialize IComparer<TFolderData>;
 begin
   iniSec := 'AddTorrent.' + ConnectionName;
   folderData := TFolderDataList.Create;
   lastMoveDir := CorrectPath(Ini.ReadString(iniSec, 'LastMoveDir', ''));
   lastDownloadDir := CorrectPath(Ini.ReadString(iniSec, 'LastDownloadDir', ''));
+  numFolders := Math.Min(
+             Ini.ReadInteger('Interface', 'MaxFoldersHistory', 50),
+             Ini.ReadInteger(iniSec, 'FolderCount', 0));
 
-  numFolders := Ini.ReadInteger(iniSec, 'FolderCount', 0);
-  for i := 0 to numFolders - 1 do
-  begin
+  for i := 0 to numFolders - 1 do begin
     fd := TFolderData.FromIni(Ini, iniSec, i);
     if fd = nil then Continue
     else
       folderData.Add(fd);
   end;
+
+  comparer := TFolderDataLastUsedComparer.Construct(@FolderDataLastUsedCompare);
+  folderData.Sort(comparer);
+  FreeAndNil(comparer);
 end;
 
 procedure TConnectionFolderData.ToIni(Ini: TIniFileUtf8);
