@@ -83,9 +83,7 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure OKButtonClick(Sender: TObject);
-    procedure SearchGoodExtension ();
-    function  GetTempate (ext:string; var e: array of string):integer;
-    function  IsFileTemplate(filename:string; cntE : integer; e: array of string):boolean;
+    procedure SearchMatchingDestinationFolder ();
     procedure DeleteDirs(maxdel : Integer);
 
   private
@@ -873,8 +871,7 @@ begin
     lvFiles.EndUpdate;
   end;
 
-  // Search good extension
-  SearchGoodExtension ();
+  SearchMatchingDestinationFolder();
 
   DiskSpaceTimerTimer(nil);
   AppNormal;
@@ -1095,7 +1092,7 @@ begin
   UpdateSize;
 end;
 
-function  TAddTorrentForm.GetTempate (ext:string; var e: array of string):integer;
+function GetTempate (ext:string; var e: array of string):integer;
 var
   tmp,exten : string;
   i,n : integer;
@@ -1119,7 +1116,7 @@ begin
   GetTempate := n;
 end;
 
-function  TAddTorrentForm.IsFileTemplate(filename:string; cntE : integer; e: array of string):boolean;
+function IsFileTemplate(filename:string; cntE : integer; e: array of string):boolean;
 var
   tmp, tmpExt, tmp_Name, sstr: string;
   i,n,lstr,j,k, total_sstr, total_templ : integer;
@@ -1185,8 +1182,7 @@ begin
   end;
 end;
 
-
-procedure TAddTorrentForm.SearchGoodExtension ();
+procedure TAddTorrentForm.SearchMatchingDestinationFolder;
 var
   i,j, jMax, torrMax : integer;
   s, filename : string;
