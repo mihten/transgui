@@ -45,12 +45,12 @@ type
   public
     class function FromIni(Ini: TIniFileUtf8; section: string;
       Index: integer): TFolderData; static;
-    procedure ToIni(Ini: TIniFileUtf8; section: string;
-      Index: integer);
+    procedure ToIni(Ini: TIniFileUtf8; section: string; Index: integer);
   public
     Path: string; // the actual path
     NumUsed: integer; // how many times this folder has been used
-    AddPattern: string; // pattern used to match the torrent being added to a destination folder
+    AddPattern: string;
+    // pattern used to match the torrent being added to a destination folder
     LastUsed: TDateTime; // last used on
   end;
 
@@ -107,25 +107,24 @@ begin
   Result := fd;
 end;
 
-procedure TFolderData.ToIni(Ini: TIniFileUtf8; section: string;
-  Index: integer);
+procedure TFolderData.ToIni(Ini: TIniFileUtf8; section: string; Index: integer);
 var
   strdate: string;
 begin
   try
     { switch Path to CorrectPath(Path) if it turns out all writes do this }
-    Ini.WriteString (section, Format('Folder%d', [Index]), Path);
+    Ini.WriteString(section, Format('Folder%d', [Index]), Path);
     Ini.WriteInteger(section, Format('FolHit%d', [Index]), NumUsed);
-    Ini.WriteString (section, Format('FolExt%d', [Index]), AddPattern);
+    Ini.WriteString(section, Format('FolExt%d', [Index]), AddPattern);
 
     DateTimeToString(strdate, 'dd.mm.yyyy', LastUsed);
-    Ini.WriteString (section, Format('LastDt%d', [Index]), strdate);
+    Ini.WriteString(section, Format('LastDt%d', [Index]), strdate);
   except
     raise Exception.Create('Error: LS-009. Please contact the developer');
   end;
 end;
 
-function FolderDataLastUsedCompare(const Left, Right: TFolderData): Integer;
+function FolderDataLastUsedCompare(const Left, Right: TFolderData): integer;
 begin
   Result := CompareDate(Left.LastUsed, Right.LastUsed);
 end;
@@ -142,11 +141,11 @@ begin
   folderData := TFolderDataList.Create;
   lastMoveDir := CorrectPath(Ini.ReadString(iniSec, 'LastMoveDir', ''));
   lastDownloadDir := CorrectPath(Ini.ReadString(iniSec, 'LastDownloadDir', ''));
-  numFolders := Math.Min(
-             Ini.ReadInteger('Interface', 'MaxFoldersHistory', 50),
-             Ini.ReadInteger(iniSec, 'FolderCount', 0));
+  numFolders := Math.Min(Ini.ReadInteger('Interface', 'MaxFoldersHistory', 50),
+    Ini.ReadInteger(iniSec, 'FolderCount', 0));
 
-  for i := 0 to numFolders - 1 do begin
+  for i := 0 to numFolders - 1 do
+  begin
     fd := TFolderData.FromIni(Ini, iniSec, i);
     if fd = nil then Continue
     else
@@ -165,7 +164,8 @@ var
 begin
   Ini.WriteInteger(iniSec, 'FolderCount', folderData.Count);
   index := 0;
-  for fd in folderData do begin
+  for fd in folderData do
+  begin
     fd.ToIni(Ini, iniSec, index);
     index := index + 1;
   end;

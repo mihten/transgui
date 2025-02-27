@@ -743,7 +743,6 @@ type
     function GetDisplayedTorrents: variant;
     procedure FillDownloadDirs(CB: TComboBox; const CurFolderParam: string);
     procedure SaveDownloadDirs(CB: TComboBox; const CurFolderParam: string);
-    procedure DeleteDirs(CB: TComboBox; maxdel : Integer);
     procedure SetRefreshInterval;
     procedure AddTracker(EditMode: boolean);
     procedure UpdateConnections;
@@ -7100,7 +7099,6 @@ begin
   try
     if CurFolderParam = 'LastMoveDir' then begin
       if i < 0 then begin
-          DeleteDirs (CB, 1);
           CB.Items.Add  (selfolder);
           i := CB.Items.IndexOf(selfolder);
           if i >= 0 then begin
@@ -7119,7 +7117,6 @@ begin
             pFD.LastUsed:= Today;
             CB.Items.Objects[i]:= pFD;
           end;
-          DeleteDirs (CB, 0);
       end;
     end;
   except
@@ -7127,41 +7124,6 @@ begin
   end;
 
   { ConnectionFolderData.ToIni() }
-end;
-
-procedure TMainForm.DeleteDirs(CB: TComboBox; maxdel : Integer);
-var
-  i,min,max,indx, fldr: integer;
-  pFD : TFolderData;
-begin
-    max:=Ini.ReadInteger('Interface', 'MaxFoldersHistory',  50);
-    Ini.WriteInteger    ('Interface', 'MaxFoldersHistory', max);
-
-    try
-    while (CB.Items.Count+maxdel) >= max do begin
-      min := 9999999;
-      indx:=-1;
-      for i:=0 to CB.Items.Count - 1 do begin
-        pFD := CB.Items.Objects[i] as TFolderData;
-        if pFD = nil then continue;
-
-        fldr := DaysBetween(Today,pFD.LastUsed);
-        if Today > pFD.LastUsed then
-          fldr := 0- fldr;
-
-        fldr := fldr + pFD.NumUsed;
-        if fldr < min then begin
-          min := fldr;
-          indx:= i;
-        end;
-      end;
-
-      if indx > -1 then
-        CB.Items.Delete(indx);
-    end;
-    except
-      MessageDlg('Error: LS-010. Please contact the developer', mtError, [mbOK], 0);
-    end;
 end;
 
 procedure TMainForm.SetRefreshInterval;

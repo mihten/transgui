@@ -84,7 +84,6 @@ type
     procedure FormShow(Sender: TObject);
     procedure OKButtonClick(Sender: TObject);
     procedure SearchMatchingDestinationFolder ();
-    procedure DeleteDirs(maxdel : Integer);
 
   private
     DiskSpaceTimer: TTimer;
@@ -877,40 +876,6 @@ begin
   AppNormal;
 end;
 
-procedure TAddTorrentForm.DeleteDirs(maxdel : Integer);
-var
-  i,min,max,indx, fldr: integer;
-  pFD : TFolderData;
-begin
-    max:=Ini.ReadInteger('Interface', 'MaxFoldersHistory',  50);
-    Ini.WriteInteger    ('Interface', 'MaxFoldersHistory', max); // PETROV
-
-    try
-      while (cbDestFolder.Items.Count+maxdel) > max do begin
-        min := 9999999;
-        indx:=-1;
-        for i:=0 to cbDestFolder.Items.Count - 1 do begin
-          pFD := cbDestFolder.Items.Objects[i] as TFolderData;
-
-          fldr := DaysBetween(SysUtils.Date,pFD.LastUsed);
-          if SysUtils.Date > pFD.LastUsed then
-            fldr := 0- fldr;
-
-          fldr := fldr + pFD.NumUsed;
-          if fldr < min then begin
-            min := fldr;
-            indx:= i;
-          end;
-        end;
-
-        if indx > -1 then
-          cbDestFolder.Items.Delete(indx);
-      end;
-    except
-      MessageDlg('Error: LS-001. Please contact the developer', mtError, [mbOK], 0);
-    end;
-end;
-
 procedure TAddTorrentForm.OKButtonClick(Sender: TObject);
 var
   s,e : string;
@@ -921,13 +886,11 @@ begin
   s := CorrectPath(cbDestFolder.Text);
   e := edExtension.Text;
   try
-    DeleteDirs (0);               // check count items
     i := cbDestFolder.Items.IndexOf(s);
     if i < 0 then begin
-      DeleteDirs (1);               // prepare for new item
       cbDestFolder.Items.Add (s);
       i:=cbDestFolder.Items.IndexOf(s);
-      cbDestFolder.ItemIndex:= i; // Re-set item index in case DeleteDirs actually deleted a dir and removed the text from the combobox
+      cbDestFolder.ItemIndex:= i;
       pFD    := TFolderData.create;
       pFD.NumUsed:= 1;
       pFD.AddPattern:= e;
@@ -939,7 +902,7 @@ begin
       pFD.AddPattern:= e;
       pFD.LastUsed:= SysUtils.Date;
       cbDestFolder.Items.Objects[i]:= pFD;
-      if cbDestFolder.ItemIndex < 0 then begin // as above, if DeleteDirs ended up deleting stuff...
+      if cbDestFolder.ItemIndex < 0 then begin
         cbDestFolder.ItemIndex:= i;
       end;
     end;
