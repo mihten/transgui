@@ -61,6 +61,7 @@ type
   TConnectionFolderData = class
   public
     constructor Create(Ini: TIniFileUtf8; ConnectionName: string);
+    destructor Destroy; override;
     procedure ToIni(Ini: TIniFileUtf8);
   private
     iniSec: string;
@@ -124,18 +125,16 @@ begin
   end;
 end;
 
+{ newest to oldest }
 function FolderDataLastUsedCompare(const Left, Right: TFolderData): integer;
 begin
-  Result := CompareDate(Left.LastUsed, Right.LastUsed);
+  Result := CompareDate(Right.LastUsed, Left.LastUsed);
 end;
 
 constructor TConnectionFolderData.Create(Ini: TIniFileUtf8; ConnectionName: string);
-type
-  TFolderDataLastUsedComparer = specialize TComparer<TFolderData>;
 var
   i, numFolders: integer;
   fd: TFolderData;
-  comparer: specialize IComparer<TFolderData>;
 begin
   iniSec := 'AddTorrent.' + ConnectionName;
   folderData := TFolderDataList.Create;
@@ -152,9 +151,14 @@ begin
       folderData.Add(fd);
   end;
 
-  comparer := TFolderDataLastUsedComparer.Construct(@FolderDataLastUsedCompare);
-  folderData.Sort(comparer);
-  FreeAndNil(comparer);
+  folderData.Sort(specialize TComparer<TFolderData>.Construct(
+    @FolderDataLastUsedCompare));
+end;
+
+destructor TConnectionFolderData.Destroy;
+begin
+  FreeAndNil(folderData);
+  inherited Destroy;
 end;
 
 procedure TConnectionFolderData.ToIni(Ini: TIniFileUtf8);

@@ -2650,6 +2650,7 @@ var
   s, ss, OldDownloadDir, IniSec, OldName: string;
   ok: boolean;
   pFD:TFolderData;
+  ConnFolderData: TConnectionFolderData;
 begin
   Result:=False;
   if not RpcObj.Connected and not RpcObj.Connecting then
@@ -2660,9 +2661,10 @@ begin
   Inc(FAddingTorrent);
   try
     AppBusy;
+    ConnFolderData := TConnectionFolderData.Create(Ini, FCurConn);
     try
       IsAppHidden:=not Self.Visible or (Self.WindowState = wsMinimized);
-      with TAddTorrentForm.Create(Self, nil) do
+      with TAddTorrentForm.Create(Self, ConnFolderData) do
       try
         if IsAppHidden then begin
           ShowWaitMsg(Caption);
@@ -2916,6 +2918,8 @@ begin
   finally
     HideWaitMsg;
     Dec(FAddingTorrent);
+    ConnFolderData.ToIni(Ini);
+    FreeAndNil(ConnFolderData);
   end;
 end;
 

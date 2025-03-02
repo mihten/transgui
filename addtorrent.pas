@@ -90,11 +90,10 @@ type
     FDiskSpaceCaption: string;
     FTree: TFilesTree;
     FolderData: TConnectionFolderData;
+    OrigCaption: string;
     procedure TreeStateChanged(Sender: TObject);
     procedure UpdateSize;
   public
-    OrigCaption: string;
-    Extension : string;
     property FilesTree: TFilesTree read FTree;
     constructor Create(TheOwner: TComponent; ConnFolderData: TConnectionFolderData); reintroduce;
   end;
