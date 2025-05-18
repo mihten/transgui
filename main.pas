@@ -741,7 +741,7 @@ type
     function ExecRemoteFile(const FileName: string; SelectFile: boolean; Userdef: boolean= false): boolean;
     function GetSelectedTorrents: variant;
     function GetDisplayedTorrents: variant;
-    procedure FillDownloadDirs(CB: TComboBox; const CurFolderParam: string);
+    procedure FillDownloadDirs(CB: TComboBox; const CurFolderParam: string; Dirs: TConnectionFolderData);
     procedure SaveDownloadDirs(CB: TComboBox; const CurFolderParam: string);
     procedure SetRefreshInterval;
     procedure AddTracker(EditMode: boolean);
@@ -2094,7 +2094,7 @@ begin
   try
     gTorrents.Tag:=1;
     gTorrents.EnsureSelectionVisible;
-    FillDownloadDirs(edTorrentDir, 'LastMoveDir');
+    FillDownloadDirs(edTorrentDir, 'LastMoveDir', nil);
     if gTorrents.SelCount = 0 then
       gTorrents.RowSelected[gTorrents.Row]:=True;
     ids:=GetSelectedTorrents;
@@ -2695,7 +2695,7 @@ begin
         end;
 
         IniSec:='AddTorrent.' + FCurConn;
-        FillDownloadDirs(cbDestFolder, 'LastDownloadDir');
+        FillDownloadDirs(cbDestFolder, 'LastDownloadDir', ConnFolderData);
         if (FWatchDownloading) and (FWatchDestinationFolder <> '') then cbDestFolder.Text:=FWatchDestinationFolder;
 
         req:=TJSONObject.Create;
@@ -7055,14 +7055,14 @@ begin
   StatusBar.Panels[6].Text:=Format(sTotalRemain,[GetHumanSize(TotalSizeToDownload - TotalDownloaded, 0, '?')]);
 end;
 
-procedure TMainForm.FillDownloadDirs(CB: TComboBox; const CurFolderParam: string);
+procedure TMainForm.FillDownloadDirs(CB: TComboBox; const CurFolderParam: string; Dirs: TConnectionFolderData);
 var
   i, j, n,xx, m: integer;
   s, IniSec: string;
   lastDt:string;
-  pFD : TFolderData;
 
   dd, mm, yy : string;
+  fldr: TFolderData;
 
 begin
   CB.Items.Clear;
@@ -7074,6 +7074,8 @@ begin
   end;
   }
   { assign TFolderData instances to corresponding CB.Items.Objects }
+  for fldr in dirs.folderData do
+    CB.Items.AddObject(fldr.Path, fldr);
 
   s:=CorrectPath (Ini.ReadString(IniSec, CurFolderParam, ''));
   if s <> '' then begin

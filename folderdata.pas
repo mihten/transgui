@@ -65,9 +65,10 @@ type
     procedure ToIni(Ini: TIniFileUtf8);
   private
     iniSec: string;
-    folderData: TFolderDataList;
     lastMoveDir: string;
     lastDownloadDir: string;
+    public
+      folderData: TFolderDataList;
   end;
 
 implementation
