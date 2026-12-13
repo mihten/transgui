@@ -13,7 +13,25 @@ function My-Download {
     Invoke-WebRequest @webRequestParams
 }
 
-$sdk_dir = "${HOME}\transgui_sdk"
+# Target architecture: i386 (default, 32-bit) or x86_64 (64-bit), from $env:TRANSGUI_ARCH.
+# x86_64 uses an i386-hosted FPC cross compiler (ppcrossx64) and the i386 Lazarus/lazbuild,
+# called with lazbuild --cpu=x86_64 --os=win64.
+$arch = $env:TRANSGUI_ARCH
+if (-not $arch) { $arch = "i386" }
+if ($arch -ne "i386" -and $arch -ne "x86_64") { throw "TRANSGUI_ARCH must be i386 or x86_64, got '$arch'" }
+
+if ($arch -eq "x86_64") {
+    $sdk_dir = "${HOME}\transgui_sdk64"
+    $openssl_installer = "Win64OpenSSL_Light-3_5_10.exe"
+    $openssl_dlls = "lib*-3-x64.dll"
+    $lazbuild_target = @("--cpu=x86_64", "--os=win64")
+} else {
+    $sdk_dir = "${HOME}\transgui_sdk"
+    $openssl_installer = "Win32OpenSSL_Light-3_5_10.exe"
+    $openssl_dlls = "lib*-3.dll"
+    $lazbuild_target = @()
+}
+
 $fpc322 = "${sdk_dir}\fpc-3.2.2"
 $fpc324 = "${sdk_dir}\fpc-3.2.4-rc1"
 $lazarus = "${sdk_dir}\lazarus"
@@ -39,6 +57,14 @@ function FPC-Lazarus-Build-Install {
     mkdir "$fpc324"
     make PREFIX=${fpc324} install
 
+    if ($arch -eq "x86_64") {
+        # i386-hosted cross compiler + RTL/packages for x86_64-win64, built with the new 3.2.4 ppc386
+        $pp = "${fpc324}\bin\i386-win32\ppc386.exe"
+        make clean all CPU_TARGET=x86_64 OS_TARGET=win64 PP=$pp
+        make crossinstall CPU_TARGET=x86_64 OS_TARGET=win64 PP=$pp PREFIX=${fpc324} INSTALL_PREFIX=${fpc324}
+        if (-not (Test-Path "${fpc324}\bin\i386-win32\ppcrossx64.exe")) { throw "ppcrossx64.exe was not installed" }
+    }
+
     $env:Path = "${fpc324}\bin\i386-win32;" + $env:Path
     fpcmkcfg -d basepath=${fpc324} -o "${fpc324}\bin\i386-win32\fpc.cfg"
 
@@ -52,7 +78,7 @@ function FPC-Lazarus-Build-Install {
     make bigide
     $env:Path = "${lazarus};" + $env:Path
 
-    My-Download -Uri "https://slproweb.com/download/Win32OpenSSL_Light-3_5_10.exe" -OutFile openssl-install.exe
+    My-Download -Uri "https://slproweb.com/download/${openssl_installer}" -OutFile openssl-install.exe
     Start-Process -FilePath openssl-install.exe -Wait -ArgumentList "/sp-","/verysilent","/suppressmsgboxes","/norestart","/dir=${openssl}"
 }
 
@@ -71,19 +97,19 @@ else
 cd $repodir
 
 cd test
-lazbuild --lazarusdir=${sdk_dir}\lazarus transguitest.lpi
+lazbuild --lazarusdir=${sdk_dir}\lazarus @lazbuild_target transguitest.lpi
 units\transguitest.exe -a
 if(!$?) { Exit $LASTEXITCODE }
 cd ..
 
 $build = git rev-list --abbrev-commit --max-count=1 HEAD
 ((Get-Content -path buildinfo.pas -Raw) -replace '@GIT_COMMIT@',${build}) | Set-Content -Path buildinfo.pas
-lazbuild --build-mode=Release --lazarusdir=${sdk_dir}\lazarus transgui.lpi
+lazbuild --build-mode=Release --lazarusdir=${sdk_dir}\lazarus @lazbuild_target transgui.lpi
 
 mkdir Release
 Copy-Item "units\transgui.exe" -Destination Release
 Copy-Item lang Release -Recurse -Exclude '*.template'
-Copy-Item "${openssl}\bin\lib*-3.dll" Release
+Copy-Item "${openssl}\bin\${openssl_dlls}" Release
 
 cd Release
 7z a -t7z -m0=lzma -mx=9 -mfb=64 -md=32m -ms=on -sse transgui.7z *
