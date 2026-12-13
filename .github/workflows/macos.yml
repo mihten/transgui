@@ -1,10 +1,9 @@
 name: macOS Build
 
 on:
-  push:
-    branches: [main, develop]
-  pull_request:
-    branches: [main, develop]
+  # Disabled on push/PR: macOS builds are not maintained in this fork.
+  # Can still be started by hand from the Actions tab.
+  workflow_dispatch:
 
 jobs:
   build-macos-arm64:
