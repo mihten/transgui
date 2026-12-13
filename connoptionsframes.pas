@@ -79,6 +79,7 @@ begin
   tabProxy := tabPr;
   tabPaths := tabPa;
   tabMisc := tabMi;
+  pageControl := page;
 
   transmission.Parent := tabTransmission;
   proxy.Parent := tabProxy;
