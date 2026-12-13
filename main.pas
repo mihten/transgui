@@ -781,6 +781,10 @@ type
     function CommentIsLink: Boolean;
     function ArgsToTrackerList(torrentObj: TJSONObject) : TStringList;
     procedure TrackerListToArgs(parsedTrackers: TStringList; torrentSetArgs: TJSONObject; trackerEditField: TMemo);
+{$ifdef windows}
+  protected
+    procedure DoSendBoundsToInterface; override;
+{$endif windows}
   public
     procedure FillTorrentsList(list: TJSONArray);
     procedure FillPeersList(list: TJSONArray);
@@ -1590,6 +1594,19 @@ begin
   SetAlternateColor;
   if CommentIsLink then SetCommentLinkColor;
 end;
+
+{$ifdef windows}
+procedure TMainForm.DoSendBoundsToInterface;
+begin
+  // A maximized window is placed and sized by Windows. Every relayout of the form
+  // (e.g. each refresh of the info pane) makes the LCL re-send its own idea of the
+  // form bounds, which differs slightly from the maximized rectangle, so the
+  // maximized main window jumped by a few pixels. Don't move a maximized window.
+  if HandleAllocated and IsZoomed(Handle) then
+    exit;
+  inherited DoSendBoundsToInterface;
+end;
+{$endif windows}
 
 procedure TMainForm.FormCreate(Sender: TObject);
 var
