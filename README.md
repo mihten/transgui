@@ -25,6 +25,7 @@ Releases use plain version numbers: `v5.19`, `v5.19.1`, … The version is set i
 
 # Changes in this fork
 
+ * 5.19.2 - About box: "Fork maintained by mihten"; README rewritten for this fork.
  * 5.19.1 - Windows: the maximized main window no longer jumps by a few pixels while the info pane refreshes.
  * 5.19
    * Saving Options or connection settings with an empty host (or an empty proxy with "Use proxy" on) no longer crashes with "Access violation"; the validation message is shown instead.
